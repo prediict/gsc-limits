@@ -23,7 +23,7 @@ h1{font-size:26px;line-height:1.25;margin:0;flex:1;min-width:240px}
 .lang button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:4px 10px;cursor:pointer;font:600 13px var(--mono)}
 .lang button.on{color:var(--orange);border-color:var(--orange)}
 .lead{color:var(--muted);margin:14px 0 22px;max-width:720px}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:30px 18px;text-align:center;background:var(--panel);cursor:pointer;transition:border-color .15s}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:30px 18px;text-align:center;background:var(--panel);cursor:pointer;transition:border-color .15s}
 .drop.over,.drop:hover{border-color:var(--orange)}
 .drop b{display:block;font-size:18px;margin-bottom:6px}
 .drop small{color:var(--muted)}
@@ -96,8 +96,8 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
   <h2 data-i="lh">The limits behind the gap</h2>
   <table>
     <tr><th data-i="l0">Limit</th><th data-i="l1">Value</th></tr>
-    <tr><td data-i="r1">Rows in the interface and its export</td><td class="n">1,000</td></tr>
-    <tr><td data-i="r2">Rows per day through the API</td><td class="n">50,000</td></tr>
+    <tr><td data-i="r1">Rows in the interface and its export</td><td class="n" data-i="r1v">1,000</td></tr>
+    <tr><td data-i="r2">Rows per day through the API</td><td class="n" data-i="r2v">50,000</td></tr>
     <tr><td data-i="r3">History kept</td><td class="n" data-i="r3v">16 months</td></tr>
     <tr><td data-i="r4">Anonymized queries</td><td class="n" data-i="r4v">never listed</td></tr>
   </table>
@@ -124,7 +124,7 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
       hc: "Clicks without a query", hi: "Impressions without a query",
       listed: "listed in the query table", hidden: "not listed",
       lh: "The limits behind the gap", l0: "Limit", l1: "Value",
-      r1: "Rows in the interface and its export", r2: "Rows per day through the API", r3: "History kept", r3v: "16 months",
+      r1: "Rows in the interface and its export", r1v: "1,000", r2: "Rows per day through the API", r2v: "50,000", r3: "History kept", r3v: "16 months",
       r4: "Anonymized queries", r4v: "never listed", src: "Each limit with its Google source:",
       foot: "Open source, MIT. Same code as the command-line tool:",
       vCap: "Your export stops at 1,000 queries. The hidden share mixes queries too rare to be shown (anonymized) and the long tail after row 1,000. Pulling the same period through the Search Console API, one day at a time, recovers that tail up to 50,000 rows a day.",
@@ -144,7 +144,7 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
       hc: "Clics sans requête", hi: "Impressions sans requête",
       listed: "listés dans le tableau des requêtes", hidden: "non listés",
       lh: "Les limites derrière l'écart", l0: "Limite", l1: "Valeur",
-      r1: "Lignes dans l'interface et son export", r2: "Lignes par jour via l'API", r3: "Historique conservé", r3v: "16 mois",
+      r1: "Lignes dans l'interface et son export", r1v: "1 000", r2: "Lignes par jour via l'API", r2v: "50 000", r3: "Historique conservé", r3v: "16 mois",
       r4: "Requêtes anonymisées", r4v: "jamais listées", src: "Chaque limite avec sa source Google :",
       foot: "Code ouvert, licence MIT. Même code que l'outil en ligne de commande :",
       vCap: "Votre export s'arrête à 1 000 requêtes. La part cachée mélange les requêtes trop rares pour être affichées (anonymisées) et la longue traîne au-delà de la ligne 1 000. L'API Search Console, interrogée jour par jour sur la même période, récupère cette traîne jusqu'à 50 000 lignes par jour.",
