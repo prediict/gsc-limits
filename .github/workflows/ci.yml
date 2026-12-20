@@ -1,0 +1,33 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Core rules and fixtures
+        run: python tests/test_core.py
+      - name: Fixtures are reproducible
+        run: |
+          python tests/make_fixtures.py > /dev/null
+          git diff --exit-code tests/fixtures/expected.json
+      - name: Python and JavaScript give the same report
+        run: python tests/test_parity.py
+      - name: The page ships the same JavaScript
+        run: cmp js/gsccoverage.js docs/gsccoverage.js
+      - name: Package installs and the CLI runs
+        run: |
+          pip install .
+          gsc-coverage tests/fixtures/export-fr-small.zip
