@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gsc-coverage - how much of your Search Console data is hidden?</title>
+<meta name="description" content="Drop a Search Console performance export and see how many clicks and impressions the query table leaves out. Runs in your browser, nothing is uploaded.">
+<link rel="canonical" href="https://prediict.github.io/gsc-limits/">
+<meta property="og:title" content="How much of your Search Console data is hidden?">
+<meta property="og:description" content="Drop your Performance export. See the share of clicks and impressions the query table leaves out. Nothing leaves your browser.">
+<meta property="og:image" content="https://prediict.github.io/gsc-limits/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0d1424;--panel:#141d31;--line:#25314d;--text:#e6ebf5;--muted:#93a0bb;--orange:#ee5522;--amber:#f2a93b;--teal:#3cc6b4;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--amber)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header img{width:44px;height:44px;border-radius:8px}
+h1{font-size:26px;line-height:1.25;margin:0;flex:1;min-width:240px}
+.lang{display:flex;gap:6px}
+.lang button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:4px 10px;cursor:pointer;font:600 13px var(--mono)}
+.lang button.on{color:var(--orange);border-color:var(--orange)}
+.lead{color:var(--muted);margin:14px 0 22px;max-width:720px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px 18px;text-align:center;background:var(--panel);cursor:pointer;transition:border-color .15s}
+.drop.over,.drop:hover{border-color:var(--orange)}
+.drop b{display:block;font-size:18px;margin-bottom:6px}
+.drop small{color:var(--muted)}
+.drop input{display:none}
+.how{margin:14px 0 0;color:var(--muted);font-size:14px}
+.how code{font:13px var(--mono);color:var(--text)}
+.err{display:none;margin-top:16px;padding:12px 14px;border:1px solid #b33;border-radius:8px;background:#2a1418}
+#out{display:none;margin-top:26px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.big{font:700 38px/1.1 var(--mono);color:var(--orange)}
+.big small{font-size:16px;color:var(--muted);font-weight:400}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 6px;background:#1c2742}
+.bar i{display:block;height:100%}
+.bar .vis{background:var(--teal)}
+.bar .hid{background:var(--orange)}
+.legend{font-size:13px;color:var(--muted)}
+.legend span{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
+.verdict{margin:18px 0 0;padding:14px 16px;border-left:3px solid var(--orange);background:var(--panel);border-radius:0 10px 10px 0}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;font-family:var(--mono)}
+th{color:var(--muted);font-weight:600}
+.warn{color:var(--amber);font-size:14px;margin-top:10px}
+section.limits{margin-top:40px}
+section.limits h2{font-size:19px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (max-width:520px){h1{font-size:21px}.big{font-size:30px}td,th{padding:7px 6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="https://github.com/prediict.png" alt="Prediict">
+  <h1 data-i="title">How much of your Search Console data is hidden?</h1>
+  <div class="lang"><button data-l="en" class="on">EN</button><button data-l="fr">FR</button></div>
+</header>
+<p class="lead" data-i="lead">The query table in Search Console never adds up to the chart total. Part of the gap is queries too rare to be shown, part is the 1,000-row limit of the export. Drop your export to see how big the gap is on your site.</p>
+
+<label class="drop" id="drop">
+  <input type="file" id="file" accept=".zip,.csv" multiple>
+  <b data-i="drop">Drop your export here, or click to choose it</b>
+  <small data-i="private">The zip or the CSV files. Everything runs in this page: nothing is uploaded.</small>
+</label>
+<p class="how" data-i="how">In Search Console: Performance, Search results, choose the dates, then Export, Download CSV. Keep the zip as it is.</p>
+<div class="err" id="err"></div>
+
+<div id="out">
+  <div class="cards">
+    <div class="card">
+      <h3 data-i="hc">Clicks without a query</h3>
+      <div class="big" id="hc"></div>
+      <div class="bar"><i class="vis" id="bc1"></i><i class="hid" id="bc2"></i></div>
+      <div class="legend" id="lc"></div>
+    </div>
+    <div class="card">
+      <h3 data-i="hi">Impressions without a query</h3>
+      <div class="big" id="hi"></div>
+      <div class="bar"><i class="vis" id="bi1"></i><i class="hid" id="bi2"></i></div>
+      <div class="legend" id="li"></div>
+    </div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+  <table id="tbl"></table>
+  <div id="warn"></div>
+</div>
+
+<section class="limits">
+  <h2 data-i="lh">The limits behind the gap</h2>
+  <table>
+    <tr><th data-i="l0">Limit</th><th data-i="l1">Value</th></tr>
+    <tr><td data-i="r1">Rows in the interface and its export</td><td class="n">1,000</td></tr>
+    <tr><td data-i="r2">Rows per day through the API</td><td class="n">50,000</td></tr>
+    <tr><td data-i="r3">History kept</td><td class="n" data-i="r3v">16 months</td></tr>
+    <tr><td data-i="r4">Anonymized queries</td><td class="n" data-i="r4v">never listed</td></tr>
+  </table>
+  <p class="how"><span data-i="src">Each limit with its Google source:</span> <a href="https://github.com/prediict/gsc-limits/blob/main/LIMITS.md">LIMITS.md</a></p>
+</section>
+
+<footer>
+  <span data-i="foot">Open source, MIT. Same code as the command-line tool:</span>
+  <a href="https://github.com/prediict/gsc-limits">github.com/prediict/gsc-limits</a> ·
+  <a href="https://prediict.ai/en/">Prediict</a>
+</footer>
+</div>
+
+<script src="gsccoverage.js"></script>
+<script>
+(function () {
+  var T = {
+    en: {
+      title: "How much of your Search Console data is hidden?",
+      lead: "The query table in Search Console never adds up to the chart total. Part of the gap is queries too rare to be shown, part is the 1,000-row limit of the export. Drop your export to see how big the gap is on your site.",
+      drop: "Drop your export here, or click to choose it",
+      private: "The zip or the CSV files. Everything runs in this page: nothing is uploaded.",
+      how: "In Search Console: Performance, Search results, choose the dates, then Export, Download CSV. Keep the zip as it is.",
+      hc: "Clicks without a query", hi: "Impressions without a query",
+      listed: "listed in the query table", hidden: "not listed",
+      lh: "The limits behind the gap", l0: "Limit", l1: "Value",
+      r1: "Rows in the interface and its export", r2: "Rows per day through the API", r3: "History kept", r3v: "16 months",
+      r4: "Anonymized queries", r4v: "never listed", src: "Each limit with its Google source:",
+      foot: "Open source, MIT. Same code as the command-line tool:",
+      vCap: "Your export stops at 1,000 queries. The hidden share mixes queries too rare to be shown (anonymized) and the long tail after row 1,000. Pulling the same period through the Search Console API, one day at a time, recovers that tail up to 50,000 rows a day.",
+      vAnon: "Fewer than 1,000 queries are listed, so the whole hidden share is anonymized queries. No export shows their text; the BigQuery bulk export only counts them as rows without a query.",
+      period: "Period", days: "days", chart: "Chart totals", qrows: "Query rows", prows: "Page rows",
+      top10: "Top 10 queries, share of listed clicks", zero: "Listed queries without a click",
+      clicks: "clicks", impr: "impressions", capped: "limit reached",
+      noDates: "This export has no Dates table, so the chart totals are unknown. Export again from the Performance report without removing any file.",
+      bad: "This file could not be read: "
+    },
+    fr: {
+      title: "Quelle part de vos données Search Console est cachée ?",
+      lead: "Le tableau des requêtes de Search Console n'atteint jamais le total du graphique. Une partie de l'écart vient des requêtes trop rares pour être affichées, une autre de la limite de 1 000 lignes de l'export. Déposez votre export pour mesurer l'écart sur votre site.",
+      drop: "Déposez votre export ici, ou cliquez pour le choisir",
+      private: "Le zip ou les fichiers CSV. Tout se passe dans cette page : rien n'est envoyé.",
+      how: "Dans Search Console : Performances, Résultats de recherche, choisissez la période, puis Exporter, Télécharger au format CSV. Gardez le zip tel quel.",
+      hc: "Clics sans requête", hi: "Impressions sans requête",
+      listed: "listés dans le tableau des requêtes", hidden: "non listés",
+      lh: "Les limites derrière l'écart", l0: "Limite", l1: "Valeur",
+      r1: "Lignes dans l'interface et son export", r2: "Lignes par jour via l'API", r3: "Historique conservé", r3v: "16 mois",
+      r4: "Requêtes anonymisées", r4v: "jamais listées", src: "Chaque limite avec sa source Google :",
+      foot: "Code ouvert, licence MIT. Même code que l'outil en ligne de commande :",
+      vCap: "Votre export s'arrête à 1 000 requêtes. La part cachée mélange les requêtes trop rares pour être affichées (anonymisées) et la longue traîne au-delà de la ligne 1 000. L'API Search Console, interrogée jour par jour sur la même période, récupère cette traîne jusqu'à 50 000 lignes par jour.",
+      vAnon: "Moins de 1 000 requêtes sont listées : toute la part cachée vient des requêtes anonymisées. Aucun export n'en montre le texte ; l'export groupé vers BigQuery les compte seulement comme des lignes sans requête.",
+      period: "Période", days: "jours", chart: "Totaux du graphique", qrows: "Lignes de requêtes", prows: "Lignes de pages",
+      top10: "Top 10 des requêtes, part des clics listés", zero: "Requêtes listées sans clic",
+      clicks: "clics", impr: "impressions", capped: "limite atteinte",
+      noDates: "Cet export ne contient pas le tableau Dates : les totaux du graphique sont inconnus. Exportez à nouveau depuis le rapport Performances sans retirer de fichier.",
+      bad: "Impossible de lire ce fichier : "
+    }
+  };
+  var lang = /^fr\b/i.test(navigator.language || "") ? "fr" : "en", last = null;
+  try { var s = localStorage.getItem("gscc-lang"); if (s === "en" || s === "fr") lang = s; } catch (e) {}
+  function t(k) { return T[lang][k]; }
+  function nf(n) { return n.toLocaleString(lang === "fr" ? "fr-CA" : "en-US"); }
+  function pf(n) { return n.toLocaleString(lang === "fr" ? "fr-CA" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (lang === "fr" ? " %" : "%"); }
+  function apply() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i")); });
+    document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-l") === lang); });
+    document.title = t("title");
+    if (last) render(last);
+  }
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.onclick = function () { lang = b.getAttribute("data-l"); try { localStorage.setItem("gscc-lang", lang); } catch (e) {} apply(); };
+  });
+
+  var err = document.getElementById("err"), out = document.getElementById("out");
+  function fail(msg) { err.textContent = msg; err.style.display = "block"; out.style.display = "none"; }
+
+  function render(r) {
+    err.style.display = "none";
+    if (!r.totals) { fail(t("noDates")); return; }
+    var q = r.queries, rows = [];
+    out.style.display = "block";
+    if (q) {
+      document.getElementById("hc").innerHTML = pf(q.clicks_hidden_pct) + " <small>" + nf(q.clicks_hidden) + " " + t("clicks") + "</small>";
+      document.getElementById("hi").innerHTML = pf(q.impressions_hidden_pct) + " <small>" + nf(q.impressions_hidden) + "</small>";
+      [["bc", q.clicks_listed_pct], ["bi", q.impressions_listed_pct]].forEach(function (b) {
+        var v = Math.min(100, b[1]);
+        document.getElementById(b[0] + "1").style.width = v + "%";
+        document.getElementById(b[0] + "2").style.width = (100 - v) + "%";
+      });
+      var lg = function (v) { return '<span style="background:var(--teal)"></span>' + pf(v) + " " + t("listed") + ' &nbsp; <span style="background:var(--orange)"></span>' + pf(Math.max(0, 100 - v)) + " " + t("hidden"); };
+      document.getElementById("lc").innerHTML = lg(q.clicks_listed_pct);
+      document.getElementById("li").innerHTML = lg(q.impressions_listed_pct);
+      document.getElementById("verdict").textContent = q.row_cap_reached ? t("vCap") : t("vAnon");
+    }
+    rows.push([t("period"), r.period.first + " → " + r.period.last + " (" + r.period.days + " " + t("days") + ")"]);
+    rows.push([t("chart"), nf(r.totals.clicks) + " " + t("clicks") + ", " + nf(r.totals.impressions) + " " + t("impr")]);
+    if (q) {
+      rows.push([t("qrows"), nf(q.rows) + (q.row_cap_reached ? " (" + t("capped") + ")" : "")]);
+      rows.push([t("top10"), pf(q.top10_clicks_pct_of_listed)]);
+      rows.push([t("zero"), nf(q.rows_without_clicks)]);
+    }
+    if (r.pages) rows.push([t("prows"), nf(r.pages.rows) + (r.pages.row_cap_reached ? " (" + t("capped") + ")" : "")]);
+    var tb = document.getElementById("tbl");
+    tb.innerHTML = "";
+    rows.forEach(function (x) {
+      var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+      a.textContent = x[0]; b.textContent = x[1]; b.className = "n"; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+    });
+    var w = document.getElementById("warn");
+    w.innerHTML = "";
+    r.warnings.forEach(function (m) { var p = document.createElement("p"); p.className = "warn"; p.textContent = m; w.appendChild(p); });
+  }
+
+  async function handle(fileList) {
+    try {
+      var files = {};
+      for (var i = 0; i < fileList.length; i++) {
+        var f = fileList[i];
+        if (/\.zip$/i.test(f.name)) Object.assign(files, await GscCoverage.unzip(await f.arrayBuffer()));
+        else if (/\.csv$/i.test(f.name)) files[f.name] = GscCoverage.readCsvText(await f.text());
+      }
+      if (!Object.keys(files).length) { fail(t("bad") + (fileList[0] ? fileList[0].name : "")); return; }
+      last = GscCoverage.analyze(files);
+      render(last);
+      out.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { fail(t("bad") + e.message); }
+  }
+  var drop = document.getElementById("drop"), input = document.getElementById("file");
+  input.onchange = function () { handle(input.files); };
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) { handle(e.dataTransfer.files); });
+  apply();
+})();
+</script>
+</body>
+</html>
